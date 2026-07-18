@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chronograph — Stopwatch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+:root{
+  --dial:#0b120f;
+  --dial-2:#111a16;
+  --panel:#152019;
+  --lume:#8dffb0;
+  --lume-dim:rgba(141,255,176,0.35);
+  --steel:#d7ddd9;
+  --steel-dim:#7c8985;
+  --red:#ff5a4e;
+  --line:rgba(215,221,217,0.09);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(900px 600px at 50% 0%, rgba(141,255,176,0.06), transparent 60%),
+    var(--dial);
+  color:var(--steel);
+  font-family:'Inter',sans-serif;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:60px 20px;
+  transition:background 0.6s ease;
+}
+
+body.is-running{
+  background:
+    radial-gradient(900px 600px at 50% 0%, rgba(141,255,176,0.14), transparent 60%),
+    var(--dial);
+}
+
+.stage{
+  width:100%;
+  max-width:460px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+.badge{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  letter-spacing:0.22em;
+  text-transform:uppercase;
+  color:var(--steel-dim);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:36px;
+}
+
+.badge::before{
+  content:"";
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--lume);
+  box-shadow:0 0 10px var(--lume);
+}
+
+.watch{
+  position:relative;
+  width:280px;
+  height:280px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, var(--panel), var(--dial-2) 70%);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 0 0 10px var(--dial-2),
+    0 0 0 11px var(--line),
+    0 30px 60px -20px rgba(0,0,0,0.7),
+    inset 0 2px 12px rgba(0,0,0,0.5);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.dial{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+
+.tick{
+  stroke:var(--steel-dim);
+  stroke-width:1.4;
+  transition:stroke 0.4s ease;
+}
+
+.tick.major{
+  stroke:var(--steel);
+  stroke-width:2.4;
+}
+
+body.is-running .tick{
+  stroke:var(--lume-dim);
+}
+
+body.is-running .tick.major{
+  stroke:var(--lume);
+}
+
+.progress-ring{
+  fill:none;
+  stroke:var(--lume);
+  stroke-width:2;
+  stroke-linecap:round;
+  opacity:0.65;
+  transform:rotate(-90deg);
+  transform-origin:150px 150px;
+  transition:stroke-dashoffset 0.1s linear;
+}
+
+.hand{
+  stroke:var(--red);
+  stroke-width:2;
+  stroke-linecap:round;
+  transform-origin:150px 150px;
+  filter:drop-shadow(0 0 4px rgba(255,90,78,0.6));
+}
+
+.hand-cap{
+  fill:var(--red);
+}
+
+.digital{
+  position:relative;
+  z-index:2;
+  font-family:'JetBrains Mono',monospace;
+  font-weight:600;
+  font-size:34px;
+  letter-spacing:0.01em;
+  font-variant-numeric:tabular-nums;
+  color:var(--steel);
+  text-shadow:0 0 18px rgba(0,0,0,0.4);
+}
+
+body.is-running .digital{
+  color:var(--lume);
+  text-shadow:0 0 22px var(--lume-dim);
+}
+
+.digital .centis{
+  font-size:18px;
+  color:var(--steel-dim);
+}
+
+body.is-running .digital .centis{
+  color:var(--lume-dim);
+}
+
+.controls{
+  display:flex;
+  align-items:center;
+  gap:22px;
+  margin-top:44px;
+}
+
+.pusher{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  color:var(--steel);
+  background:var(--panel);
+  border:1px solid var(--line);
+  width:68px;
+  height:68px;
+  border-radius:50%;
+  cursor:pointer;
+  box-shadow:0 6px 0 rgba(0,0,0,0.4), 0 8px 20px -8px rgba(0,0,0,0.6);
+  transition:transform 0.12s ease, box-shadow 0.12s ease, background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.pusher:active{
+  transform:translateY(5px);
+  box-shadow:0 1px 0 rgba(0,0,0,0.4);
+}
+
+.pusher.primary{
+  width:84px;
+  height:84px;
+  font-size:13px;
+  background:var(--lume);
+  color:var(--dial);
+  border-color:var(--lume);
+  box-shadow:0 6px 0 #4fb877, 0 10px 26px -8px rgba(141,255,176,0.5);
+}
+
+.pusher.primary:active{
+  box-shadow:0 1px 0 #4fb877;
+}
+
+.pusher.primary.running{
+  background:var(--red);
+  border-color:var(--red);
+  box-shadow:0 6px 0 #b7362c, 0 10px 26px -8px rgba(255,90,78,0.5);
+}
+
+.pusher.primary.running:active{
+  box-shadow:0 1px 0 #b7362c;
+}
+
+.pusher:disabled{
+  opacity:0.35;
+  cursor:not-allowed;
+}
+
+.pusher:disabled:active{
+  transform:none;
+  box-shadow:0 6px 0 rgba(0,0,0,0.4), 0 8px 20px -8px rgba(0,0,0,0.6);
+}
+
+.laps-panel{
+  width:100%;
+  margin-top:48px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--panel);
+  overflow:hidden;
+}
+
+.laps-head{
+  display:grid;
+  grid-template-columns:60px 1fr 1fr;
+  padding:14px 20px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:10.5px;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:var(--steel-dim);
+  border-bottom:1px solid var(--line);
+}
+
+.laps-list{
+  max-height:200px;
+  overflow-y:auto;
+}
+
+.laps-list::-webkit-scrollbar{width:6px;}
+.laps-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;}
+
+.lap-row{
+  display:grid;
+  grid-template-columns:60px 1fr 1fr;
+  padding:13px 20px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  color:var(--steel);
+  border-bottom:1px solid var(--line);
+  animation:lapin 0.3s ease;
+}
+
+.lap-row:last-child{border-bottom:none;}
+
+.lap-row.best .split{color:var(--lume);}
+.lap-row.worst .split{color:var(--red);}
+
+.lap-row span{font-variant-numeric:tabular-nums;}
+
+.lap-num{color:var(--steel-dim);}
+
+.laps-empty{
+  padding:28px 20px;
+  text-align:center;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  color:var(--steel-dim);
+}
+
+.follow-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  margin-top:22px;
+  padding:14px 26px;
+  border-radius:100px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12.5px;
+  letter-spacing:0.06em;
+  text-transform:uppercase;
+  color:var(--dial);
+  background:var(--lume);
+  box-shadow:0 6px 0 #4fb877, 0 10px 26px -8px rgba(141,255,176,0.5);
+  transition:transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.follow-btn svg{
+  width:16px;
+  height:16px;
+}
+
+.follow-btn:hover{
+  transform:translateY(-2px);
+}
+
+.follow-btn:active{
+  transform:translateY(3px);
+  box-shadow:0 1px 0 #4fb877;
+}
+
+@keyframes lapin{
+  from{opacity:0;transform:translateY(-6px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+@media (max-width:480px){
+  .watch{width:230px;height:230px;}
+  .digital{font-size:26px;}
+  .digital .centis{font-size:14px;}
+  .pusher{width:58px;height:58px;}
+  .pusher.primary{width:72px;height:72px;}
+}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <span class="badge">Task 02 — Chronograph</span>
+
+  <div class="watch">
+    <svg class="dial" viewBox="0 0 300 300">
+      <circle class="progress-ring" id="progressRing" cx="150" cy="150" r="140" stroke-dasharray="879.6" stroke-dashoffset="879.6"></circle>
+      <g id="ticks"></g>
+      <line class="hand" id="hand" x1="150" y1="150" x2="150" y2="34"></line>
+      <circle class="hand-cap" cx="150" cy="150" r="4"></circle>
+    </svg>
+    <div class="digital">
+      <span id="minutes">00</span>:<span id="seconds">00</span>.<span class="centis" id="centis">00</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="pusher" id="lapBtn" disabled>Lap</button>
+    <button class="pusher primary" id="startBtn">Start</button>
+    <button class="pusher" id="resetBtn">Reset</button>
+  </div>
+
+  <div class="laps-panel">
+    <div class="laps-head"><span>Lap</span><span>Split</span><span>Total</span></div>
+    <div class="laps-list" id="lapsList">
+      <div class="laps-empty" id="lapsEmpty">No laps yet — hit Start, then Lap.</div>
+    </div>
+  </div>
+
+  <a href="https://www.instagram.com/shikon_kanji_?igsh=MXB0ZHpjOHpxaWdscQ==" target="_blank" rel="noopener" class="follow-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" stroke="none"/></svg>
+    Like it? Follow me
+  </a>
+</div>
+
+<script>
+const svgNS = "http://www.w3.org/2000/svg";
+const ticksGroup = document.getElementById('ticks');
+const hand = document.getElementById('hand');
+const progressRing = document.getElementById('progressRing');
+const minutesEl = document.getElementById('minutes');
+const secondsEl = document.getElementById('seconds');
+const centisEl = document.getElementById('centis');
+const startBtn = document.getElementById('startBtn');
+const lapBtn = document.getElementById('lapBtn');
+const resetBtn = document.getElementById('resetBtn');
+const lapsList = document.getElementById('lapsList');
+const lapsEmpty = document.getElementById('lapsEmpty');
+
+for(let i = 0; i < 60; i++){
+  const angle = (i / 60) * 360;
+  const isMajor = i % 5 === 0;
+  const r1 = isMajor ? 118 : 126;
+  const r2 = 136;
+  const rad = (angle - 90) * (Math.PI / 180);
+  const x1 = 150 + r1 * Math.cos(rad);
+  const y1 = 150 + r1 * Math.sin(rad);
+  const x2 = 150 + r2 * Math.cos(rad);
+  const y2 = 150 + r2 * Math.sin(rad);
+  const line = document.createElementNS(svgNS, 'line');
+  line.setAttribute('x1', x1);
+  line.setAttribute('y1', y1);
+  line.setAttribute('x2', x2);
+  line.setAttribute('y2', y2);
+  line.setAttribute('class', isMajor ? 'tick major' : 'tick');
+  ticksGroup.appendChild(line);
+}
+
+let running = false;
+let startTime = 0;
+let elapsed = 0;
+let rafId = null;
+let laps = [];
+let lastLapTotal = 0;
+
+function formatParts(ms){
+  const totalCentis = Math.floor(ms / 10);
+  const centis = totalCentis % 100;
+  const totalSeconds = Math.floor(ms / 1000);
+  const seconds = totalSeconds % 60;
+  const minutes = Math.floor(totalSeconds / 60);
+  return {
+    minutes: String(minutes).padStart(2, '0'),
+    seconds: String(seconds).padStart(2, '0'),
+    centis: String(centis).padStart(2, '0')
+  };
+}
+
+function updateDisplay(ms){
+  const p = formatParts(ms);
+  minutesEl.textContent = p.minutes;
+  secondsEl.textContent = p.seconds;
+  centisEl.textContent = p.centis;
+}
+
+function updateDial(ms){
+  const secondsFraction = (ms / 1000) % 60;
+  const angle = (secondsFraction / 60) * 360;
+  hand.style.transform = `rotate(${angle}deg)`;
+
+  const minutesFraction = (ms / 60000) % 60;
+  const circumference = 879.6;
+  const offset = circumference - (minutesFraction / 60) * circumference;
+  progressRing.style.strokeDashoffset = offset;
+}
+
+function tick(){
+  elapsed = performance.now() - startTime;
+  updateDisplay(elapsed);
+  updateDial(elapsed);
+  rafId = requestAnimationFrame(tick);
+}
+
+function toggleStart(){
+  if(!running){
+    running = true;
+    startTime = performance.now() - elapsed;
+    rafId = requestAnimationFrame(tick);
+    startBtn.textContent = 'Pause';
+    startBtn.classList.add('running');
+    lapBtn.disabled = false;
+    document.body.classList.add('is-running');
+  } else {
+    running = false;
+    cancelAnimationFrame(rafId);
+    startBtn.textContent = 'Start';
+    startBtn.classList.remove('running');
+    document.body.classList.remove('is-running');
+  }
+}
+
+function resetStopwatch(){
+  running = false;
+  cancelAnimationFrame(rafId);
+  elapsed = 0;
+  lastLapTotal = 0;
+  laps = [];
+  updateDisplay(0);
+  updateDial(0);
+  startBtn.textContent = 'Start';
+  startBtn.classList.remove('running');
+  lapBtn.disabled = true;
+  document.body.classList.remove('is-running');
+  renderLaps();
+}
+
+function recordLap(){
+  const split = elapsed - lastLapTotal;
+  lastLapTotal = elapsed;
+  laps.push({ index: laps.length + 1, split, total: elapsed });
+  renderLaps();
+}
+
+function renderLaps(){
+  lapsList.innerHTML = '';
+  if(laps.length === 0){
+    lapsList.appendChild(lapsEmpty);
+    return;
+  }
+
+  const splits = laps.map(l => l.split);
+  const bestSplit = Math.min(...splits);
+  const worstSplit = Math.max(...splits);
+  const hasVariance = laps.length > 1 && bestSplit !== worstSplit;
+
+  [...laps].reverse().forEach(lap => {
+    const row = document.createElement('div');
+    row.className = 'lap-row';
+    if(hasVariance && lap.split === bestSplit) row.classList.add('best');
+    if(hasVariance && lap.split === worstSplit) row.classList.add('worst');
+
+    const splitP = formatParts(lap.split);
+    const totalP = formatParts(lap.total);
+
+    row.innerHTML = `
+      <span class="lap-num">#${String(lap.index).padStart(2,'0')}</span>
+      <span class="split">${splitP.minutes}:${splitP.seconds}.${splitP.centis}</span>
+      <span>${totalP.minutes}:${totalP.seconds}.${totalP.centis}</span>
+    `;
+    lapsList.appendChild(row);
+  });
+}
+
+startBtn.addEventListener('click', toggleStart);
+resetBtn.addEventListener('click', resetStopwatch);
+lapBtn.addEventListener('click', recordLap);
+
+updateDisplay(0);
+updateDial(0);
+</script>
+
+</body>
+</html>
